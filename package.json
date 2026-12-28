@@ -1,0 +1,16 @@
+
+{
+  "name": "jarvis-voice-backend",
+  "version": "1.0.0",
+  "description": "JARVIS voice assistant backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1",
+    "axios": "^1.7.9",
+    "form-data": "^4.0.1"
+  }
+}
