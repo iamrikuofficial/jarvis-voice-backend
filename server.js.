@@ -1,0 +1,84 @@
+const express = require("express");
+const multer = require("multer");
+const axios = require("axios");
+const FormData = require("form-data");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 25 * 1024 * 1024
+  }
+});
+
+app.get("/", (req, res) => {
+  res.json({
+    status: "online",
+    app: "JARVIS Voice Backend"
+  });
+});
+
+app.post("/transcribe", upload.single("file"), async (req, res) => {
+  try {
+    const apiKey = process.env.AXOM_API_KEY;
+
+    if (!apiKey) {
+      return res.status(500).json({
+        error: "Server API key is not configured"
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        error: "Audio file is required"
+      });
+    }
+
+    const form = new FormData();
+
+    form.append("file", req.file.buffer, {
+      filename: req.file.originalname || "voice.wav",
+      contentType: req.file.mimetype || "audio/wav"
+    });
+
+    form.append("model", "axomai-speech-xuna");
+    form.append("language", "as");
+    form.append("response_format", "json");
+
+    const response = await axios.post(
+      "https://aiaxom.co.in/v1/audio/transcriptions",
+      form,
+      {
+        headers: {
+          ...form.getHeaders(),
+          Authorization: `Bearer ${apiKey}`
+        },
+        maxBodyLength: Infinity,
+        timeout: 120000
+      }
+    );
+
+    res.json({
+      success: true,
+      text: response.data.text || ""
+    });
+
+  } catch (error) {
+    console.error(
+      "Transcription error:",
+      error.response?.status || error.message
+    );
+
+    res.status(error.response?.status || 500).json({
+      success: false,
+      error: "Transcription failed. Please try again."
+    });
+  }
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`JARVIS backend running on port ${PORT}`);
+});
+
